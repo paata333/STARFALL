@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
@@ -18,6 +19,10 @@ public class Player
 
     public int Health = 3;
 
+    // Seconds between two shots
+    public float ShootCooldown = 0.22f;
+    private float _cooldownTimer;
+
     // Rectangle used later for collision checks
     public Rectangle Bounds => new Rectangle((int)Position.X, (int)Position.Y, Width, Height);
 
@@ -26,12 +31,12 @@ public class Player
         Position = startPosition;
     }
 
-    public void Update(GameTime gameTime, KeyboardState keyboard, Rectangle playArea)
+    public void Update(GameTime gameTime, KeyboardState keyboard, Rectangle playArea, List<Projectile> bullets)
     {
         // Seconds since the previous frame
         float dt = (float)gameTime.ElapsedGameTime.TotalSeconds;
 
-        // 1. Read input into a direction vector
+        // ---- Movement ----
         Vector2 direction = Vector2.Zero;
 
         if (keyboard.IsKeyDown(Keys.A) || keyboard.IsKeyDown(Keys.Left))
@@ -43,16 +48,36 @@ public class Player
         if (keyboard.IsKeyDown(Keys.S) || keyboard.IsKeyDown(Keys.Down))
             direction.Y += 1;
 
-        // 2. Normalize so diagonal movement is not faster
+        // Normalize so diagonal movement is not faster
         if (direction != Vector2.Zero)
             direction.Normalize();
 
-        // 3. Move using elapsed time
         Position += direction * Speed * dt;
 
-        // 4. Keep the ship inside the play area
+        // Keep the ship inside the play area
         Position.X = MathHelper.Clamp(Position.X, playArea.Left, playArea.Right - Width);
         Position.Y = MathHelper.Clamp(Position.Y, playArea.Top, playArea.Bottom - Height);
+
+        // ---- Shooting ----
+        if (_cooldownTimer > 0f)
+            _cooldownTimer -= dt;
+
+        if (keyboard.IsKeyDown(Keys.Space) && _cooldownTimer <= 0f)
+        {
+            Shoot(bullets);
+            _cooldownTimer = ShootCooldown;
+        }
+    }
+
+    private void Shoot(List<Projectile> bullets)
+    {
+        // The bullet starts at the nose of the ship, centred horizontally
+        float bulletX = Position.X + (Width - Projectile.Width) / 2f;
+        float bulletY = Position.Y - Projectile.Height;
+
+        bullets.Add(new Projectile(
+            new Vector2(bulletX, bulletY),
+            new Vector2(0f, -Projectile.PlayerSpeed)));
     }
 
     // Placeholder ship drawn from rectangles using a 1x1 white texture

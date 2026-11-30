@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
@@ -16,6 +17,7 @@ public class Game1 : Game
     private Texture2D _pixel;
 
     private Player _player;
+    private readonly List<Projectile> _bullets = new List<Projectile>();
     private Rectangle _playArea;
 
     public Game1()
@@ -55,7 +57,18 @@ public class Game1 : Game
         if (keyboard.IsKeyDown(Keys.Escape))
             Exit();
 
-        _player.Update(gameTime, keyboard, _playArea);
+        // The player may add new bullets to the list
+        _player.Update(gameTime, keyboard, _playArea, _bullets);
+
+        // Move bullets (nothing is removed inside the loop)
+        foreach (Projectile bullet in _bullets)
+            bullet.Update(gameTime, _playArea);
+
+        // Remove finished bullets after the loop
+        _bullets.RemoveAll(b => !b.IsActive);
+
+        // Temporary debug info: bullet count in the window title (removed on Day 5)
+        Window.Title = "STARFALL | bullets: " + _bullets.Count;
 
         base.Update(gameTime);
     }
@@ -65,7 +78,12 @@ public class Game1 : Game
         GraphicsDevice.Clear(new Color(8, 12, 30)); // dark navy space
 
         _spriteBatch.Begin();
+
+        foreach (Projectile bullet in _bullets)
+            bullet.Draw(_spriteBatch, _pixel);
+
         _player.Draw(_spriteBatch, _pixel);
+
         _spriteBatch.End();
 
         base.Draw(gameTime);
