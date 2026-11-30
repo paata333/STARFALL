@@ -1,4 +1,4 @@
-﻿using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 
@@ -6,19 +6,35 @@ namespace Starfall;
 
 public class Game1 : Game
 {
+    private const int ScreenWidth = 1280;
+    private const int ScreenHeight = 720;
+
     private GraphicsDeviceManager _graphics;
     private SpriteBatch _spriteBatch;
+
+    // 1x1 white texture; tinted and stretched to draw placeholder shapes
+    private Texture2D _pixel;
+
+    private Player _player;
+    private Rectangle _playArea;
 
     public Game1()
     {
         _graphics = new GraphicsDeviceManager(this);
+        _graphics.PreferredBackBufferWidth = ScreenWidth;
+        _graphics.PreferredBackBufferHeight = ScreenHeight;
         Content.RootDirectory = "Content";
         IsMouseVisible = true;
     }
 
     protected override void Initialize()
     {
-        // TODO: Add your initialization logic here
+        _playArea = new Rectangle(0, 0, ScreenWidth, ScreenHeight);
+
+        // Spawn at bottom-centre of the play area
+        float startX = (ScreenWidth - Player.Width) / 2f;
+        float startY = ScreenHeight - Player.Height - 40;
+        _player = new Player(new Vector2(startX, startY));
 
         base.Initialize();
     }
@@ -27,24 +43,30 @@ public class Game1 : Game
     {
         _spriteBatch = new SpriteBatch(GraphicsDevice);
 
-        // TODO: use this.Content to load your game content here
+        _pixel = new Texture2D(GraphicsDevice, 1, 1);
+        _pixel.SetData(new[] { Color.White });
     }
 
     protected override void Update(GameTime gameTime)
     {
-        if (GamePad.GetState(PlayerIndex.One).Buttons.Back == ButtonState.Pressed || Keyboard.GetState().IsKeyDown(Keys.Escape))
+        KeyboardState keyboard = Keyboard.GetState();
+
+        // Temporary: Esc closes the game (becomes Pause on Day 5)
+        if (keyboard.IsKeyDown(Keys.Escape))
             Exit();
 
-        // TODO: Add your update logic here
+        _player.Update(gameTime, keyboard, _playArea);
 
         base.Update(gameTime);
     }
 
     protected override void Draw(GameTime gameTime)
     {
-        GraphicsDevice.Clear(Color.CornflowerBlue);
+        GraphicsDevice.Clear(new Color(8, 12, 30)); // dark navy space
 
-        // TODO: Add your drawing code here
+        _spriteBatch.Begin();
+        _player.Draw(_spriteBatch, _pixel);
+        _spriteBatch.End();
 
         base.Draw(gameTime);
     }
